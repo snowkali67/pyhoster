@@ -1,0 +1,6 @@
+name = "pyhoster"
+pages_build_output_dir = "static"
+compatibility_date = "2026-12-01"
+
+[vars]
+BACKEND_URL = "https://pyhoster-production.up.railway.app"
