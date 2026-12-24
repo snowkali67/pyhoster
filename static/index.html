@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مشغل بايثون — PyHoster</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐍</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a14;--card:rgba(22,28,48,.72);--line:rgba(148,163,255,.14);--text:#e8ecff;--muted:#8b93b8;--a:#7c5cff;--b:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(600px 420px at 85% -5%,rgba(124,92,255,.32),transparent),radial-gradient(520px 420px at 0% 35%,rgba(34,211,238,.17),transparent),linear-gradient(var(--line) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/44px 44px,var(--bg)}
+.wrap{max-width:1180px;margin:auto;padding:22px 18px 60px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.logo{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 8px 30px rgba(124,92,255,.45)}
+h1{font-size:25px;font-weight:800;line-height:1.2}
+.sub{color:var(--muted);font-size:14px}
+.grow{flex:1}
+button,.btn{font:inherit;font-weight:700;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);border-radius:12px;padding:9px 16px;cursor:pointer;transition:.2s}
+button:hover,.btn:hover{border-color:var(--a);transform:translateY(-1px)}
+button:disabled{opacity:.6;cursor:wait}
+.primary{border:0;background:linear-gradient(120deg,var(--a),#4f7bff 55%,var(--b));box-shadow:0 8px 28px rgba(92,110,255,.38)}
+.add{width:100%;padding:17px;font-size:18px;border:1.5px dashed rgba(124,92,255,.65);background:rgba(124,92,255,.09);margin-bottom:18px;border-radius:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(14px)}
+.grid{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:18px}
+.panel{padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.title{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;flex-wrap:wrap}
+.num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a),var(--b));font-size:15px}
+input,textarea{font:inherit;width:100%;color:var(--text);background:rgba(4,7,18,.75);border:1px solid var(--line);border-radius:13px;padding:11px 14px;outline:0}
+input:focus,textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(124,92,255,.22)}
+.mono{font-family:'JetBrains Mono',monospace;direction:ltr;text-align:left;font-size:13.5px;line-height:1.7}
+#reqs{flex:1;min-height:200px;resize:vertical}
+#code{height:340px;resize:vertical;white-space:pre;tab-size:4}
+.drag #code{border-color:var(--b);border-style:dashed}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-size:12.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:rgba(34,211,238,.09)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#run{width:100%;padding:15px;font-size:18px;margin-top:18px}
+h2{margin:34px 0 14px;font-size:21px;display:flex;gap:10px;align-items:center}
+.bots{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.bot{padding:16px;display:flex;flex-direction:column;gap:12px}
+.bot b{font-size:17px;overflow-wrap:anywhere}
+.badge{font-size:13px;font-weight:700;border-radius:99px;padding:3px 12px;display:flex;gap:7px;align-items:center;--c:var(--muted);color:var(--c);border:1px solid var(--c)}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.running{--c:var(--ok)}.running i{animation:pulse 1.4s infinite}.installing,.restarting{--c:var(--warn)}.error{--c:var(--bad)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(52,211,153,.18)}}
+.bot button{padding:6px 12px;font-size:14px}
+.empty{padding:34px;text-align:center;color:var(--muted)}
+dialog{margin:auto;width:min(860px,94vw);background:#0b0f1f;color:var(--text);border:1px solid var(--line);border-radius:18px;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+#log{height:52vh;overflow:auto;background:#03050c;border-radius:12px;padding:14px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+#gate{min-height:100vh;display:grid;place-items:center;padding:20px}
+#gate form{width:min(400px,100%);padding:30px;display:flex;flex-direction:column;gap:14px;text-align:center;align-items:center}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+input[type=password],#username{direction:rtl}
+.tabs{display:flex;gap:8px;width:100%}.tabs button{flex:1}.tabs .on{border-color:var(--a);background:rgba(124,92,255,.22)}
+.banner{padding:12px 16px;margin-bottom:16px;border-color:var(--warn)}
+.list{display:flex;flex-direction:column;gap:8px}.item{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+.item button{padding:5px 11px;font-size:13px}
+.inputbar{display:flex;gap:8px;margin-top:10px}.inputbar input{unicode-bidi:plaintext}
+#toast{position:fixed;bottom:22px;inset-inline:0;margin:auto;width:fit-content;max-width:92vw;padding:12px 22px;border-radius:13px;background:#1b2240;border:1px solid var(--a);z-index:9}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.bots{grid-template-columns:1fr}#reqs{min-height:130px}}
+</style>
+</head>
+<body>
+
+<div id="gate" hidden>
+  <form class="card" id="loginForm">
+    <div class="logo">🐍</div>
+    <h1>مشغل بايثون</h1>
+    <p class="sub" id="gateText"></p>
+    <div class="tabs" id="tabs"><button type="button" id="tabLogin">تسجيل الدخول</button><button type="button" id="tabRegister">حساب جديد</button></div>
+    <input id="username" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="off" required maxlength="32">
+    <input type="password" id="password" placeholder="كلمة المرور" autocomplete="current-password" required>
+    <button class="primary" style="width:100%" id="gateBtn"></button>
+    <div class="err" id="gateErr"></div>
+  </form>
+</div>
+
+<main class="wrap" id="app" hidden>
+  <header>
+    <div class="logo">🐍</div>
+    <div><h1>مشغل بايثون</h1><div class="sub">PyHoster — ارفع كودك ويبقى شغالاً على مدار الساعة</div></div>
+    <div class="grow"></div>
+    <span class="badge running"><i></i><span id="count">0 يعمل</span></span>
+    <span class="sub" id="who"></span>
+    <button id="adminBtn" hidden>🛡 لوحة الأدمن</button>
+    <button id="logout">خروج</button>
+  </header>
+
+  <div class="card banner row" id="banner" hidden><span id="bannerText"></span><span class="grow"></span><button id="leave">العودة إلى حسابي</button></div>
+
+  <section class="card panel" id="admin" hidden style="margin-bottom:18px">
+    <div class="title">🛡 لوحة الأدمن<span class="grow"></span>
+      <button id="regToggle"></button>
+      <a class="btn" href="/api/admin/backup" style="text-decoration:none;font-size:15px">⬇ تنزيل قاعدة البيانات</a>
+    </div>
+    <div class="list" id="users"></div>
+  </section>
+
+  <button class="add" id="add">＋ إضافة بوت آخر أو كود آخر</button>
+
+  <form id="editor">
+    <div class="grid">
+      <section class="card panel">
+        <div class="title"><span class="num">1</span>المكتبات المطلوبة</div>
+        <div class="sub">مكتبة في كل سطر، وتتنزل تلقائياً عند التشغيل.</div>
+        <textarea id="reqs" class="mono" spellcheck="false" placeholder="pyTelegramBotAPI&#10;requests&#10;flask==3.0.3"></textarea>
+        <div class="sub">المكتشفة من الكود:</div>
+        <div class="chips" id="detected"><span class="sub">لا شيء بعد</span></div>
+      </section>
+      <section class="card panel">
+        <div class="title"><span class="num">2</span><span id="editorTitle">الكود</span><span class="grow"></span>
+          <label class="btn" style="font-size:14px">⬆ رفع ملف <bdi dir="ltr">.py</bdi><input type="file" id="file" accept=".py,text/x-python" hidden></label>
+        </div>
+        <input id="name" placeholder="اسم البوت (مثال: بوت تيليجرام)" maxlength="60">
+        <textarea id="code" class="mono" spellcheck="false" placeholder="# اكتب كود بايثون هنا أو اسحب ملفاً وأفلته&#10;import time&#10;&#10;while True:&#10;    print('I am alive')&#10;    time.sleep(10)"></textarea>
+      </section>
+    </div>
+    <button class="primary" id="run">▶ تشغيل</button>
+    <div class="err" id="formErr"></div>
+  </form>
+
+  <h2>🤖 أكوادك</h2>
+  <div class="bots" id="bots"></div>
+</main>
+
+<dialog id="logBox">
+  <div class="row"><b id="logTitle"></b><span class="grow"></span><button id="closeLog">إغلاق</button></div>
+  <pre class="mono" id="log"></pre>
+  <form class="inputbar" id="inputForm">
+    <input id="stdin" placeholder="اكتب هنا ثم Enter للرد على input()" autocomplete="off" maxlength="4000">
+    <button class="primary">إرسال</button>
+  </form>
+</dialog>
+
+<dialog id="fileBox">
+  <div class="row"><b id="fileTitle"></b><span class="grow"></span>
+    <label class="btn">⬆ رفع / استبدال ملف<input type="file" id="dataFile" hidden></label>
+    <button id="closeFiles">إغلاق</button></div>
+  <p class="sub" style="margin:10px 0">ملفات الكود وقواعد بياناته. main.py يُعدّل من زر «تعديل».</p>
+  <div class="list" id="fileList"></div>
+</dialog>
+<div id="toast" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let editing = null, logId = null, timer = null, toastTimer;
+
+let me = null, viewing = null, registering = false, registration = true, filesId = null;
+const scope = () => viewing ? '?user_id=' + viewing.id : '';
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch('/api/' + path, {method, headers: {'Content-Type': 'application/json', 'X-PyHoster': '1'}, body: body && JSON.stringify(body)});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && path !== 'login') boot();
+    throw new Error(typeof data.detail === 'string' ? data.detail : 'حدث خطأ، تأكد من المدخلات');
+  }
+  return data;
+}
+function toast(text) {
+  const open = document.querySelector('dialog[open]');
+  (open || document.body).append($('toast'));
+  $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 3500);
+}
+
+function gate() {
+  $('tabs').hidden = !registration;
+  if (!registration) registering = false;
+  $('tabLogin').className = registering ? '' : 'on'; $('tabRegister').className = registering ? 'on' : '';
+  $('gateText').textContent = registering ? 'أنشئ حسابك باسم مستخدم وكلمة مرور فقط' : 'ادخل إلى حسابك';
+  $('gateBtn').textContent = registering ? 'إنشاء الحساب' : 'دخول';
+  $('password').autocomplete = registering ? 'new-password' : 'current-password';
+}
+$('tabLogin').onclick = () => { registering = false; $('gateErr').textContent = ''; gate(); };
+$('tabRegister').onclick = () => { registering = true; $('gateErr').textContent = ''; gate(); };
+
+async function boot() {
+  const s = await api('session');
+  me = s.user; registration = s.registration;
+  $('gate').hidden = !!me; $('app').hidden = !me;
+  clearInterval(timer);
+  if (!me) { viewing = null; last = ''; document.querySelectorAll('dialog[open]').forEach(d => d.close()); return gate(); }
+  $('who').textContent = '👤 ' + me.username;
+  $('adminBtn').hidden = !me.admin;
+  if (!me.admin) { $('admin').hidden = true; $('users').replaceChildren(); viewing = null; }
+  showViewing();
+  refresh(); timer = setInterval(refresh, 2000);
+}
+$('loginForm').onsubmit = async e => {
+  e.preventDefault(); $('gateErr').textContent = '';
+  try {
+    await api(registering ? 'register' : 'login', 'POST', {username: $('username').value, password: $('password').value}); $('password').value = '';
+    await boot();
+    if (!me) $('gateErr').textContent = 'المتصفح منع ملف الجلسة، افتح الموقع في تبويب مستقل';
+  } catch (err) { $('gateErr').textContent = err.message; }
+};
+$('logout').onclick = async () => { await api('logout', 'POST'); viewing = null; setEditing(null); $('admin').hidden = true; boot(); };
+
+function showViewing() {
+  $('banner').hidden = !viewing;
+  if (viewing) $('bannerText').textContent = `🛡 أنت داخل حساب «${viewing.username}» — ما ترفعه وتعدّله يخص هذا الحساب`;
+}
+function enter(user) { viewing = user && user.id !== me.id ? user : null; setEditing(null); showViewing(); last = ''; refresh(); }
+$('leave').onclick = () => enter(null);
+
+async function loadUsers() {
+  const [users, s] = await Promise.all([api('admin/users'), api('session')]);
+  registration = s.registration;
+  $('regToggle').textContent = registration ? '🔓 التسجيل مفتوح (اضغط للإغلاق)' : '🔒 التسجيل مغلق (اضغط للفتح)';
+  $('users').replaceChildren(...users.map(u => {
+    const item = el('div', 'item');
+    item.append(el('b', '', u.username), el('span', 'sub', `${u.bots} أكواد · ${u.running} يعمل${u.is_admin ? ' · أدمن' : ''}${u.disabled ? ' · موقوف' : ''}`), el('span', 'grow'));
+    const button = (text, fn) => { const b = el('button', '', text); b.onclick = async () => { try { await fn(); } catch (err) { toast(err.message); } }; item.append(b); };
+    button('🚪 دخول الحساب', () => enter(u));
+    if (!u.is_admin) {
+      button('🔑 تغيير كلمة المرور', async () => {
+        const password = prompt(`كلمة مرور جديدة لـ «${u.username}» (6 أحرف على الأقل)`);
+        if (!password) return;
+        await api(`admin/users/${u.id}/password`, 'POST', {password}); toast('تم تغيير كلمة المرور');
+      });
+      button(u.disabled ? '✅ تفعيل' : '⛔ إيقاف الحساب', async () => { await api(`admin/users/${u.id}/disabled`, 'POST', {value: !u.disabled}); await loadUsers(); });
+    }
+    return item;
+  }));
+}
+$('adminBtn').onclick = async () => { $('admin').hidden = !$('admin').hidden; if (!$('admin').hidden) await loadUsers().catch(err => toast(err.message)); };
+$('regToggle').onclick = async () => { await api('admin/registration', 'POST', {value: !registration}).catch(err => toast(err.message)); loadUsers(); };
+
+async function openFiles(bot) { filesId = bot.id; $('fileTitle').textContent = 'ملفات ' + bot.name; $('fileList').replaceChildren(); $('fileBox').showModal(); await loadFiles(); }
+async function loadFiles() {
+  const files = await api(`bots/${filesId}/files`);
+  if (!files.length) return $('fileList').replaceChildren(el('div', 'sub', 'لا توجد ملفات بعد'));
+  $('fileList').replaceChildren(...files.map(f => {
+    const item = el('div', 'item'), url = `bots/${filesId}/file?path=${encodeURIComponent(f.path)}`;
+    const link = el('a', 'btn', '⬇'); link.href = '/api/' + url;
+    item.append(el('span', 'mono', f.path), el('span', 'sub', (f.size / 1024).toFixed(1) + ' KB'), el('span', 'grow'), link);
+    if (f.path !== 'main.py') {
+      const del = el('button', '', '🗑');
+      del.onclick = async () => { if (!confirm(`حذف ${f.path}؟`)) return; await api(url, 'DELETE').catch(err => toast(err.message)); loadFiles(); };
+      item.append(del);
+    }
+    return item;
+  }));
+}
+$('dataFile').onchange = e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  if (file.name === 'main.py') return toast('عدّل main.py من زر «تعديل»');
+  if (file.size > 10_000_000) return toast('الملف أكبر من 10 ميغابايت');
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try { await api(`bots/${filesId}/file`, 'PUT', {path: file.name, data: reader.result.split(',')[1] || ''}); toast('تم رفع ' + file.name); await loadFiles(); }
+    catch (err) { toast(err.message); }
+  };
+  reader.readAsDataURL(file);
+};
+$('closeFiles').onclick = () => $('fileBox').close();
+
+$('inputForm').onsubmit = async e => {
+  e.preventDefault();
+  try { await api(`bots/${logId}/input`, 'POST', {text: $('stdin').value}); $('stdin').value = ''; await loadLog(); $('log').scrollTop = $('log').scrollHeight; }
+  catch (err) { toast(err.message); }
+};
+
+// عرض تقريبي للمكتبات أثناء الكتابة؛ الخادم يحلل الكود بدقة عند التشغيل
+const STD = new Set('abc argparse array ast asyncio atexit base64 bisect builtins bz2 calendar cmath code codecs collections colorsys concurrent configparser contextlib copy csv ctypes dataclasses datetime decimal difflib dis email enum errno fcntl filecmp fnmatch fractions ftplib functools gc getpass gettext glob graphlib gzip hashlib heapq hmac html http imaplib importlib inspect io ipaddress itertools json keyword linecache locale logging lzma mailbox math mimetypes mmap multiprocessing netrc numbers operator os pathlib pickle pkgutil platform plistlib poplib pprint profile pty pwd queue quopri random re readline reprlib resource runpy sched secrets select selectors shelve shlex shutil signal site smtplib socket socketserver sqlite3 ssl stat statistics string struct subprocess symtable sys sysconfig syslog tarfile tempfile termios textwrap threading time timeit tkinter token tokenize tomllib trace traceback tracemalloc tty turtle types typing unicodedata unittest urllib uuid venv warnings wave weakref webbrowser wsgiref xml xmlrpc zipfile zipimport zlib zoneinfo __future__'.split(' '));
+function detect() {
+  const found = new Set();
+  for (const m of $('code').value.matchAll(/^[ \t]*(?:from[ \t]+([A-Za-z_]\w*)[\w.]*[ \t]+import\b|import[ \t]+([^\n#;]+))/gm))
+    for (const n of (m[1] || m[2]).split(',')) { const top = n.trim().split(/[.\s]/)[0]; if (/^[A-Za-z_]\w*$/.test(top) && !STD.has(top)) found.add(top); }
+  $('detected').replaceChildren(...(found.size ? [...found].map(n => el('span', 'chip', '📦 ' + n)) : [el('span', 'sub', 'لا شيء بعد')]));
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+$('code').oninput = detect;
+$('code').onkeydown = e => {
+  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const t = e.target; t.setRangeText('    ', t.selectionStart, t.selectionEnd, 'end'); }
+};
+
+async function loadFile(f) {
+  if (!f) return;
+  if (f.size > 500000) return toast('الملف أكبر من 500 كيلوبايت');
+  $('code').value = await f.text();
+  if (!$('name').value) $('name').value = f.name.replace(/\.py$/i, '');
+  detect(); toast('تم رفع ' + f.name);
+}
+$('file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+$('editor').ondragover = e => { e.preventDefault(); $('editor').classList.add('drag'); };
+$('editor').ondragleave = () => $('editor').classList.remove('drag');
+$('editor').ondrop = e => { e.preventDefault(); $('editor').classList.remove('drag'); loadFile(e.dataTransfer.files[0]); };
+
+function setEditing(bot) {
+  editing = bot?.id || null;
+  $('name').value = bot?.name || ''; $('code').value = bot?.code || ''; $('reqs').value = bot?.requirements || '';
+  $('editorTitle').textContent = bot ? 'تعديل: ' + bot.name : 'الكود';
+  $('run').textContent = bot ? '💾 حفظ وإعادة التشغيل' : '▶ تشغيل';
+  $('formErr').textContent = ''; detect();
+}
+$('add').onclick = () => { setEditing(null); $('editor').scrollIntoView({behavior: 'smooth'}); $('name').focus(); };
+
+$('editor').onsubmit = async e => {
+  e.preventDefault(); $('formErr').textContent = ''; $('run').disabled = true;
+  try {
+    const bot = await api(editing ? 'bots/' + editing : 'bots' + scope(), editing ? 'PUT' : 'POST', {name: $('name').value, code: $('code').value, requirements: $('reqs').value});
+    setEditing(null); await refresh(); openLog(bot);
+  } catch (err) { $('formErr').textContent = err.message; }
+  $('run').disabled = false;
+};
+
+const LABEL = {running: 'يعمل', installing: 'ينزّل المكتبات', restarting: 'يعيد التشغيل', stopped: 'متوقف', error: 'خطأ'};
+function duration(s) { const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60; return d ? `${d} يوم ${h} ساعة` : h ? `${h} ساعة ${m} دقيقة` : m ? `${m} دقيقة` : `${s} ثانية`; }
+let last = '';
+async function refresh() {
+  if (logId) loadLog();
+  const asked = scope();
+  const bots = await api('bots' + asked).catch(() => null);
+  if (!bots || asked !== scope()) return;
+  $('count').textContent = bots.filter(b => b.status === 'running').length + ' يعمل';
+  const snapshot = JSON.stringify(bots);
+  if (snapshot === last) return;
+  last = snapshot;
+  if (!bots.length) return $('bots').replaceChildren(el('div', 'card empty', 'لا توجد أكواد بعد. اكتب كودك بالأعلى واضغط تشغيل.'));
+  $('bots').replaceChildren(...bots.map(bot => {
+    const card = el('div', 'card bot'), head = el('div', 'row'), badge = el('span', 'badge ' + bot.status), actions = el('div', 'row');
+    badge.append(el('i'), LABEL[bot.status]);
+    head.append(el('b', '', bot.name), el('span', 'grow'), badge);
+    const info = el('div', 'sub', (bot.uptime !== null ? 'يعمل منذ ' + duration(bot.uptime) : 'لا يعمل الآن') + (bot.restarts ? ` · أُعيد تشغيله ${bot.restarts} مرة` : ''));
+    const button = (text, fn) => { const b = el('button', '', text); b.onclick = async () => { b.disabled = true; try { await fn(); } catch (err) { toast(err.message); } b.disabled = false; last = ''; refresh(); }; actions.append(b); };
+    button('📜 السجل', () => openLog(bot));
+    button(bot.enabled ? '⏸ إيقاف' : '▶ تشغيل', () => api(`bots/${bot.id}/${bot.enabled ? 'stop' : 'start'}`, 'POST'));
+    button('✏️ تعديل', async () => { setEditing(await api('bots/' + bot.id)); $('editor').scrollIntoView({behavior: 'smooth'}); });
+    button('🗂 الملفات', () => openFiles(bot));
+    button('🗑 حذف', async () => { if (!confirm(`حذف «${bot.name}» وملفاته نهائياً؟`)) return; await api('bots/' + bot.id, 'DELETE'); if (editing === bot.id) setEditing(null); });
+    card.append(head, info, actions);
+    return card;
+  }));
+}
+function openLog(bot) { logId = bot.id; $('logTitle').textContent = 'سجل ' + bot.name; $('log').textContent = '…'; $('stdin').value = ''; $('logBox').showModal(); loadLog(); }
+async function loadLog() {
+  const id = logId, data = await api(`bots/${id}/logs`).catch(() => null);
+  if (!data || id !== logId) return;
+  const box = $('log'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.textContent = data.log || 'لا يوجد مخرجات بعد';
+  if (bottom) box.scrollTop = box.scrollHeight;
+}
+$('closeLog').onclick = () => $('logBox').close();
+$('logBox').onclose = () => logId = null;
+boot();
+</script>
+</body>
+</html>
