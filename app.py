@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import binascii
 import hmac
@@ -17,6 +18,7 @@ from starlette.background import BackgroundTask
 
 from db import db
 from runner import Manager
+from zipsource import read_source
 
 COOKIE = "pyhoster_session"
 SESSION = 60 * 60 * 24 * 30
@@ -106,6 +108,12 @@ class BotInput(BaseModel):
     name: str = Field(max_length=60)
     code: str = Field(max_length=500_000)
     requirements: str = Field(default="", max_length=5_000)
+
+
+class ZipInput(BaseModel):
+    name: str = Field(default="", max_length=60)
+    requirements: str = Field(default="", max_length=5_000)
+    data: str = Field(max_length=14_000_000)  # base64، حتى 10 ميغابايت تقريباً
 
 
 class Line(BaseModel):
@@ -223,6 +231,42 @@ async def create(body: BotInput, user_id: int | None = None, user: dict = Depend
         raise HTTPException(400, f"الحد الأقصى {MAX_BOTS} أكواد لكل حساب")
     name = body.name.strip() or "بوت جديد"
     return (await manager.save(None, owner["id"], name, body.code, body.requirements)).view()
+
+
+async def from_zip(body: ZipInput) -> tuple[BotInput, bytes]:
+    try:
+        data = base64.b64decode(body.data, validate=True)
+        code, requirements, files = await asyncio.to_thread(read_source, data)
+    except binascii.Error:
+        raise HTTPException(400, "ملف غير صالح")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    requirements = "\n".join(filter(None, [body.requirements.strip(), requirements]))
+    if len(code) > 500_000 or len(requirements) > 5_000:
+        raise HTTPException(400, "ملف التشغيل أو قائمة المكتبات أكبر من المسموح")
+    source = BotInput(name=body.name, code=code, requirements=requirements)
+    check(source)
+    return source, files
+
+
+@app.post("/api/bots/zip")
+async def create_zip(body: ZipInput, user_id: int | None = None, user: dict = Depends(guard)):
+    owner = target(user, user_id)
+    if not user["is_admin"] and len(manager.owned(owner["id"])) >= MAX_BOTS:
+        raise HTTPException(400, f"الحد الأقصى {MAX_BOTS} أكواد لكل حساب")
+    source, files = await from_zip(body)
+    name = source.name.strip() or "بوت جديد"
+    return (await manager.save(None, owner["id"], name, source.code, source.requirements, files)).view()
+
+
+@app.put("/api/bots/{bot_id}/zip")
+async def update_zip(body: ZipInput, bot=Depends(access)):
+    owner = db.one("SELECT * FROM users WHERE id=?", bot.meta["user_id"])
+    if owner["disabled"]:
+        raise HTTPException(400, "الحساب موقوف")
+    source, files = await from_zip(body)
+    name = source.name.strip() or "بوت"
+    return (await manager.save(bot.meta["id"], owner["id"], name, source.code, source.requirements, files)).view()
 
 
 @app.get("/api/bots/{bot_id}")
