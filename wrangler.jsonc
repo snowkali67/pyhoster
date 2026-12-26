@@ -1,0 +1,8 @@
+// Cloudflare Workers Builds: الواجهة من static/، وطلبات /api تمر إلى خادم بايثون على Railway
+{
+  "name": "pyhoster",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "static", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "vars": { "BACKEND_URL": "https://pyhoster-production.up.railway.app" }
+}

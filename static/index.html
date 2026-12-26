@@ -114,6 +114,7 @@ input[type=password],#username{direction:rtl}
       <section class="card panel">
         <div class="title"><span class="num">2</span><span id="editorTitle">الكود</span><span class="grow"></span>
           <label class="btn" style="font-size:14px">⬆ رفع ملف <bdi dir="ltr">.py</bdi><input type="file" id="file" accept=".py,text/x-python" hidden></label>
+          <label class="btn" style="font-size:14px">📦 رفع سورس <bdi dir="ltr">.zip</bdi><input type="file" id="zipFile" accept=".zip,application/zip" hidden></label>
         </div>
         <input id="name" placeholder="اسم البوت (مثال: بوت تيليجرام)" maxlength="60">
         <textarea id="code" class="mono" spellcheck="false" placeholder="# اكتب كود بايثون هنا أو اسحب ملفاً وأفلته&#10;import time&#10;&#10;while True:&#10;    print('I am alive')&#10;    time.sleep(10)"></textarea>
@@ -280,8 +281,26 @@ $('code').onkeydown = e => {
   if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const t = e.target; t.setRangeText('    ', t.selectionStart, t.selectionEnd, 'end'); }
 };
 
+function uploadZip(f) {
+  if (!f) return;
+  if (f.size > 10_000_000) return toast('الملف أكبر من 10 ميغابايت');
+  const reader = new FileReader();
+  reader.onload = async () => {
+    $('formErr').textContent = ''; $('run').disabled = true; toast('جاري رفع ' + f.name);
+    // عند إنشاء بوت جديد يُؤخذ الاسم من اسم الملف؛ المكتبات المكتوبة تُضاف إلى requirements.txt
+    const body = {name: $('name').value || f.name.replace(/\.zip$/i, '').slice(0, 60), requirements: editing ? '' : $('reqs').value, data: reader.result.split(',')[1] || ''};
+    try {
+      const bot = await api(editing ? `bots/${editing}/zip` : 'bots/zip' + scope(), editing ? 'PUT' : 'POST', body);
+      setEditing(null); await refresh(); openLog(bot);
+    } catch (err) { $('formErr').textContent = err.message; toast(err.message); }
+    $('run').disabled = false;
+  };
+  reader.readAsDataURL(f);
+}
+$('zipFile').onchange = e => { uploadZip(e.target.files[0]); e.target.value = ''; };
 async function loadFile(f) {
   if (!f) return;
+  if (/\.zip$/i.test(f.name)) return uploadZip(f);
   if (f.size > 500000) return toast('الملف أكبر من 500 كيلوبايت');
   $('code').value = await f.text();
   if (!$('name').value) $('name').value = f.name.replace(/\.py$/i, '');

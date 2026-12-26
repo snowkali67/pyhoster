@@ -82,7 +82,7 @@ def parse_requirements(text: str) -> list[str]:
 
 # يعمل بصلاحيات البوت نفسه، فلا يستطيع رابط رمزي خبيث توجيه الخادم إلى ملفات غيره
 FILE_HELPER = r"""
-import json, os, sys
+import io, json, os, sys, zipfile
 root = os.path.realpath(sys.argv[2]); os.makedirs(root, exist_ok=True)
 op = sys.argv[1]
 if op == "list":
@@ -94,6 +94,15 @@ if op == "list":
             if not os.path.islink(p) and len(out) < 500:
                 out.append({"path": os.path.relpath(p, root), "size": os.path.getsize(p)})
     print(json.dumps(out))
+    sys.exit()
+if op == "unpack":
+    with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:
+        for name in archive.namelist():
+            path = os.path.realpath(os.path.join(root, name))
+            if path.startswith(root + os.sep):
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "wb") as f:
+                    f.write(archive.read(name))
     sys.exit()
 path = os.path.realpath(os.path.join(root, sys.argv[3]))
 if not path.startswith(root + os.sep):
@@ -321,7 +330,8 @@ class Manager:
         return sorted((b for b in self.bots.values() if b.meta["user_id"] == user_id),
                       key=lambda b: b.meta["created"], reverse=True)
 
-    async def save(self, bot_id: str | None, user_id: int, name: str, code: str, requirements: str) -> Bot:
+    async def save(self, bot_id: str | None, user_id: int, name: str, code: str, requirements: str,
+                   files: bytes = b"") -> Bot:
         async with self.lock:
             if bot_id:
                 bot = self.bots[bot_id]
@@ -337,6 +347,11 @@ class Manager:
             bot.uid = UID_BASE + bot.meta["num"]
             bot.prepare()
             bot.log_path.unlink(missing_ok=True)
+            if files:
+                try:
+                    await bot.file_op("unpack", data=files)
+                except (OSError, TimeoutError):
+                    bot.log("❌ تعذّر فك بعض ملفات السورس")
             bot.start()
             return bot
 
